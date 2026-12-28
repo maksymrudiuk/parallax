@@ -1212,6 +1212,7 @@ dependencies = [
     { name = "pgvector" },
     { name = "pydantic-ai-harness", extra = ["temporal"] },
     { name = "pydantic-ai-slim", extra = ["anthropic", "openai"] },
+    { name = "pydantic-settings" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "temporalio" },
     { name = "torch", version = "2.16.0", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'darwin'" },
@@ -1223,6 +1224,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
@@ -1238,6 +1240,7 @@ requires-dist = [
     { name = "pgvector" },
     { name = "pydantic-ai-harness", extras = ["temporal"] },
     { name = "pydantic-ai-slim", extras = ["anthropic", "openai"] },
+    { name = "pydantic-settings" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0,<2.1" },
     { name = "temporalio" },
     { name = "torch", index = "https://download.pytorch.org/whl/cpu" },
@@ -1247,6 +1250,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },

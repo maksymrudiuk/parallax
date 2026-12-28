@@ -6,16 +6,35 @@ It is a personal learning and portfolio project focused on practical AI engineer
 
 ## Project status
 
-Parallax is in early development. The local development environment is ready and verified. The API, ingestion pipeline, retrieval system, and agent are not implemented yet.
+Parallax is in early development. The local development environment is ready and verified. The application foundation is ready and verified, including a Litestar health endpoint and typed configuration. The ingestion pipeline, retrieval system, and agent are not implemented yet.
 
 ## Technology stack
 
-- **Application:** Python 3.12, Litestar, SQLAlchemy 2.0, asyncpg, Alembic
+- **Application:** Python 3.12, Litestar, Pydantic Settings, SQLAlchemy 2.0, asyncpg, Alembic
 - **AI:** PydanticAI, Docling
 - **Data:** PostgreSQL 17, pgvector, Floci (local S3 emulator)
 - **Workflow orchestration:** Temporal
 - **Development:** uv, Docker Compose, Ruff, Pytest
 - **Observability (planned):** Logfire
+
+## Repository structure
+
+```text
+parallax/
+├── modules/
+│   ├── backend/
+│   │   ├── src/
+│   │   ├── tests/
+│   │   ├── Makefile
+│   │   ├── pyproject.toml
+│   │   └── uv.lock
+│   └── frontend/
+├── compose/
+├── Makefile
+└── README.md
+```
+
+The backend is a self-contained Python project. The frontend module is reserved for the future chat interface.
 
 ## Local development
 
@@ -34,11 +53,21 @@ make ps
 make verify
 ```
 
-On the first build, `make up` generates `uv.lock` locally if it does not exist. The application image installs dependencies from the lockfile. Commit the generated lockfile to ensure reproducible builds.
+On the first build, `make up` generates `modules/backend/uv.lock` locally if it does not exist. The application image installs dependencies from the lockfile. Commit the generated lockfile to ensure reproducible builds.
 
-Docker configuration lives in [compose/](compose/). The application source is bind-mounted at `/app`, and its virtual environment is stored inside the container at `/opt/venv`.
+Docker configuration lives in [compose/](compose/). The [backend module](modules/backend/) is the build context and is bind-mounted at `/app` in the application container. Its virtual environment is stored at `/opt/venv`.
 
-The application container stays idle. The API and Temporal workers will be started manually once implemented.
+The application container stays idle. Start the API server manually:
+
+```bash
+make run-app-server
+```
+
+The server listens on port 8000 with hot reload enabled. Open [http://localhost:8000/health](http://localhost:8000/health) to check that the application is running. The endpoint reports application liveness only; use `make verify` for infrastructure checks.
+
+Set `APP_DEBUG=true` when debugging locally. Debug mode is disabled by default.
+
+Temporal workers will also be started manually once implemented.
 
 ### Local services
 
@@ -70,15 +99,27 @@ PostgreSQL and Floci use persistent named volumes. All published ports are bound
 | `make namespace` | Ensure the Temporal default namespace exists |
 | `make lock` | Generate or update the dependency lockfile |
 | `make sync` | Install dependencies from the lockfile in the running container |
+| `make run-app-server` | Start the application API server with hot reload |
 | `make lint` | Check code and formatting with Ruff |
 | `make format` | Format Python code |
-| `make test` | Run Pytest once tests are available |
+| `make test` | Run Pytest |
+
+The root Makefile manages the infrastructure and forwards backend commands to the module's Makefile. Inside the application container (or an attached development container), use the backend Makefile directly:
+
+```bash
+make test
+make lint
+make run-app-server
+```
+
+Run `make lock` from the repository root to update the backend lockfile locally, or directly from `modules/backend/`.
 
 When working with model providers later, set `OPENAI_API_KEY` and/or `ANTHROPIC_API_KEY` locally or in an untracked `.env` file. No model API keys are needed to start the infrastructure.
 
 ## Roadmap
 
 - [x] Local development environment
+- [x] Application foundation: Litestar, typed settings, health endpoint, and initial tests
 - [ ] Document ingestion: PDF parsing, tables, images, OCR, and visual descriptions
 - [ ] Multimodal RAG: semantic chunking, hybrid search, parent-child retrieval, and reranking
 - [ ] Metadata, embedding, and artifact storage

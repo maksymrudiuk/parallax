@@ -2,9 +2,9 @@
 
 COMPOSE := docker compose -f compose/local.yaml
 APP := $(COMPOSE) exec app
-UV ?= uv
+BACKEND := modules/backend
 
-.PHONY: help up build down ps logs shell config verify namespace lock sync lint format test
+.PHONY: help up build down ps logs shell config verify namespace lock sync run-app-server lint format test
 
 help:
 	@echo "make up           Build and start the development environment"
@@ -18,6 +18,7 @@ help:
 	@echo "make namespace    Ensure the Temporal default namespace exists"
 	@echo "make lock         Generate or update uv.lock locally"
 	@echo "make sync         Install dependencies from the lockfile"
+	@echo "make run-app-server Start the application API server"
 	@echo "make lint         Run Ruff lint and formatting checks"
 	@echo "make format       Format Python files"
 	@echo "make test         Run pytest"
@@ -26,11 +27,11 @@ up: build
 	$(COMPOSE) up -d --no-build --wait
 	$(COMPOSE) exec -T temporal-server /etc/temporal/boot/namespace.sh
 
-build: uv.lock
+build: $(BACKEND)/uv.lock
 	$(COMPOSE) build
 
-uv.lock:
-	$(UV) lock --python 3.12
+$(BACKEND)/uv.lock:
+	$(MAKE) -C $(BACKEND) lock
 
 down:
 	$(COMPOSE) down
@@ -58,17 +59,7 @@ namespace:
 	$(COMPOSE) exec -T temporal-server /etc/temporal/boot/namespace.sh
 
 lock:
-	$(UV) lock --python 3.12
+	$(MAKE) -C $(BACKEND) lock
 
-sync:
-	$(APP) uv sync --locked
-
-lint:
-	$(APP) ruff check .
-	$(APP) ruff format --check .
-
-format:
-	$(APP) ruff format .
-
-test:
-	$(APP) pytest
+sync run-app-server lint format test:
+	$(APP) make $@

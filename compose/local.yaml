@@ -3,15 +3,16 @@ name: parallax
 services:
   app:
     build:
-      context: ..
-      dockerfile: compose/app/Dockerfile
+      context: ../modules/backend
+      dockerfile: ../../compose/app/Dockerfile
     command: ["tail", "-f", "/dev/null"]
     working_dir: /app
     volumes:
-      - ..:/app
+      - ../modules/backend:/app
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      APP_DEBUG: ${APP_DEBUG:-false}
       DATABASE_URL: postgresql+asyncpg://parallax:parallax@postgres:5432/parallax
       TEMPORAL_ADDRESS: temporal-server:7233
       TEMPORAL_NAMESPACE: default

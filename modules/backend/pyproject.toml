@@ -12,6 +12,7 @@ dependencies = [
     "pgvector",
     "pydantic-ai-harness[temporal]",
     "pydantic-ai-slim[anthropic,openai]",
+    "pydantic-settings",
     "sqlalchemy[asyncio]>=2.0,<2.1",
     "temporalio",
     "torch",
@@ -21,6 +22,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx",
     "pytest",
     "pytest-asyncio",
     "ruff",
