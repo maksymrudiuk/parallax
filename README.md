@@ -60,7 +60,7 @@ Docker configuration lives in [compose/](compose/). The [backend module](modules
 The application container stays idle. Enter it from the repository root with `make shell`, then start the API server manually inside the container:
 
 ```bash
-make runserver
+make run_app_server
 ```
 
 The server listens on port 8000 with hot reload enabled. Open [http://localhost:8000/health](http://localhost:8000/health) to check that the application is running. The endpoint reports application liveness only; use `make verify` for infrastructure checks.
@@ -108,7 +108,7 @@ The root Makefile manages the infrastructure and forwards backend commands to th
 ```bash
 make test
 make lint
-make runserver
+make run_app_server
 ```
 
 Run `make lock` from the repository root to update the backend lockfile locally, or directly from `modules/backend/`.
@@ -129,21 +129,31 @@ Inside the container:
 
 | Command | Description |
 | --- | --- |
-| `make dbrevision name="create_documents"` | Generate a migration from model metadata |
-| `make dbmigrate` | Apply migrations up to head |
-| `make dbcurrent` | Show the current database revision |
-| `make dbhistory` | Show migration history |
-| `make dbdowngrade revision="..."` | Downgrade to an explicit revision |
+| `make db_revision name="create_documents"` | Generate a migration from model metadata |
+| `make db_migrate` | Apply migrations up to head |
+| `make db_current` | Show the current database revision |
+| `make db_history` | Show migration history |
+| `make db_downgrade revision="..."` | Downgrade to an explicit revision |
 
 Review generated migrations before applying them. The first migration will be created when the first domain model is introduced.
 
-Application and infrastructure configuration checks are marked with `config`. Run them with `pytest -m config` or skip them with `pytest -m "not config"`. The database configuration test requires the local PostgreSQL service; settings tests do not. Run health endpoint checks with `pytest -m health`.
+### Temporal client
+
+The Temporal Python client is configured through `TEMPORAL_ADDRESS` (required) and `TEMPORAL_NAMESPACE` (defaults to `default`). Compose provides `temporal-server:7233` as the address. The async client factory lives in `apps.core.temporal.client` and will be reused by the API and worker when workflows are introduced. The API does not connect to Temporal at startup yet.
+
+The worker and its task queue will be configured with the first document ingestion workflow.
+
+### Configuration and health tests
+
+Application and infrastructure configuration checks are marked with `config`. Run them inside the backend container with `pytest -m config` or skip them with `pytest -m "not config"`. The database and Temporal configuration tests require their respective local services; settings tests do not. Run health endpoint checks with `pytest -m health`.
 
 ## Roadmap
 
 - [x] Local development environment
 - [x] Application foundation: Litestar, typed settings, health endpoint, and initial tests
-- [ ] Database foundation: async SQLAlchemy, session lifecycle, and Alembic
+- [x] Database foundation: async SQLAlchemy, session lifecycle, and Alembic
+- [ ] Temporal foundation: typed settings and Python client
+- [ ] Object storage foundation: S3 client
 - [ ] Document ingestion: PDF parsing, tables, images, OCR, and visual descriptions
 - [ ] Multimodal RAG: semantic chunking, hybrid search, parent-child retrieval, and reranking
 - [ ] Metadata, embedding, and artifact storage
