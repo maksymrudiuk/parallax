@@ -143,16 +143,22 @@ The Temporal Python client is configured through `TEMPORAL_ADDRESS` (required) a
 
 The worker and its task queue will be configured with the first document ingestion workflow.
 
+### Object storage client
+
+The S3 client uses Boto3 and is configured through `AWS_DEFAULT_REGION` (required) and `AWS_ENDPOINT_URL` (optional). Compose points it to Floci at `http://floci:4566`. A custom endpoint uses path-style bucket addressing; without one, Boto3's regular endpoint resolution and addressing apply. Settings expose `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` as optional fields. Boto3 uses its standard credential provider chain when explicit credentials are omitted. The secret key and session token use Pydantic's `SecretStr`.
+
+The synchronous client factory lives in `apps.core.s3.client`. Bucket provisioning, object operations, and client lifecycle integration will be introduced with document management. Do not call blocking S3 operations directly from async handlers or activities.
+
 ### Configuration and health tests
 
-Application and infrastructure configuration checks are marked with `config`. Run them inside the backend container with `pytest -m config` or skip them with `pytest -m "not config"`. The database and Temporal configuration tests require their respective local services; settings tests do not. Run health endpoint checks with `pytest -m health`.
+Application and infrastructure configuration checks are marked with `config`. Run them inside the backend container with `pytest -m config` or skip them with `pytest -m "not config"`. The database, Temporal, and S3 configuration tests require their respective local services; settings tests do not. The S3 test lists buckets without creating or changing any objects. Run health endpoint checks with `pytest -m health`.
 
 ## Roadmap
 
 - [x] Local development environment
 - [x] Application foundation: Litestar, typed settings, health endpoint, and initial tests
 - [x] Database foundation: async SQLAlchemy, session lifecycle, and Alembic
-- [ ] Temporal foundation: typed settings and Python client
+- [x] Temporal foundation: typed settings and Python client
 - [ ] Object storage foundation: S3 client
 - [ ] Document ingestion: PDF parsing, tables, images, OCR, and visual descriptions
 - [ ] Multimodal RAG: semantic chunking, hybrid search, parent-child retrieval, and reranking
