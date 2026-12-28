@@ -57,10 +57,10 @@ On the first build, `make up` generates `modules/backend/uv.lock` locally if it 
 
 Docker configuration lives in [compose/](compose/). The [backend module](modules/backend/) is the build context and is bind-mounted at `/app` in the application container. Its virtual environment is stored at `/opt/venv`.
 
-The application container stays idle. Start the API server manually:
+The application container stays idle. Enter it from the repository root with `make shell`, then start the API server manually inside the container:
 
 ```bash
-make run-app-server
+make runserver
 ```
 
 The server listens on port 8000 with hot reload enabled. Open [http://localhost:8000/health](http://localhost:8000/health) to check that the application is running. The endpoint reports application liveness only; use `make verify` for infrastructure checks.
@@ -99,7 +99,6 @@ PostgreSQL and Floci use persistent named volumes. All published ports are bound
 | `make namespace` | Ensure the Temporal default namespace exists |
 | `make lock` | Generate or update the dependency lockfile |
 | `make sync` | Install dependencies from the lockfile in the running container |
-| `make run-app-server` | Start the application API server with hot reload |
 | `make lint` | Check code and formatting with Ruff |
 | `make format` | Format Python code |
 | `make test` | Run Pytest |
@@ -109,17 +108,42 @@ The root Makefile manages the infrastructure and forwards backend commands to th
 ```bash
 make test
 make lint
-make run-app-server
+make runserver
 ```
 
 Run `make lock` from the repository root to update the backend lockfile locally, or directly from `modules/backend/`.
 
 When working with model providers later, set `OPENAI_API_KEY` and/or `ANTHROPIC_API_KEY` locally or in an untracked `.env` file. No model API keys are needed to start the infrastructure.
 
+### Database migrations
+
+The backend uses SQLAlchemy's async engine with the `asyncpg` driver. The database URL is supplied through `DATABASE_URL`. The application manages the engine during its lifespan and provides a separate session for each request. Services explicitly manage transaction boundaries; sessions are not committed automatically.
+
+Alembic uses the shared declarative metadata. Migrations live in [modules/backend/migrations/](modules/backend/migrations/) and are run explicitly from the backend container.
+
+```bash
+make shell
+```
+
+Inside the container:
+
+| Command | Description |
+| --- | --- |
+| `make dbrevision name="create_documents"` | Generate a migration from model metadata |
+| `make dbmigrate` | Apply migrations up to head |
+| `make dbcurrent` | Show the current database revision |
+| `make dbhistory` | Show migration history |
+| `make dbdowngrade revision="..."` | Downgrade to an explicit revision |
+
+Review generated migrations before applying them. The first migration will be created when the first domain model is introduced.
+
+Application and infrastructure configuration checks are marked with `config`. Run them with `pytest -m config` or skip them with `pytest -m "not config"`. The database configuration test requires the local PostgreSQL service; settings tests do not. Run health endpoint checks with `pytest -m health`.
+
 ## Roadmap
 
 - [x] Local development environment
 - [x] Application foundation: Litestar, typed settings, health endpoint, and initial tests
+- [ ] Database foundation: async SQLAlchemy, session lifecycle, and Alembic
 - [ ] Document ingestion: PDF parsing, tables, images, OCR, and visual descriptions
 - [ ] Multimodal RAG: semantic chunking, hybrid search, parent-child retrieval, and reranking
 - [ ] Metadata, embedding, and artifact storage

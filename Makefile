@@ -4,7 +4,7 @@ COMPOSE := docker compose -f compose/local.yaml
 APP := $(COMPOSE) exec app
 BACKEND := modules/backend
 
-.PHONY: help up build down ps logs shell config verify namespace lock sync run-app-server lint format test
+.PHONY: help up build down ps logs shell config verify namespace lock sync lint format test
 
 help:
 	@echo "make up           Build and start the development environment"
@@ -18,7 +18,6 @@ help:
 	@echo "make namespace    Ensure the Temporal default namespace exists"
 	@echo "make lock         Generate or update uv.lock locally"
 	@echo "make sync         Install dependencies from the lockfile"
-	@echo "make run-app-server Start the application API server"
 	@echo "make lint         Run Ruff lint and formatting checks"
 	@echo "make format       Format Python files"
 	@echo "make test         Run pytest"
@@ -61,5 +60,5 @@ namespace:
 lock:
 	$(MAKE) -C $(BACKEND) lock
 
-sync run-app-server lint format test:
+sync lint format test:
 	$(APP) make $@

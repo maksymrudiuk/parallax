@@ -10,6 +10,7 @@ dependencies = [
     "docling",
     "litestar",
     "pgvector",
+    "pydantic",
     "pydantic-ai-harness[temporal]",
     "pydantic-ai-slim[anthropic,openai]",
     "pydantic-settings",
@@ -56,3 +57,7 @@ indent-style = "space"
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+markers = [
+    "config: application and infrastructure configuration checks",
+    "health: application health endpoint checks",
+]
